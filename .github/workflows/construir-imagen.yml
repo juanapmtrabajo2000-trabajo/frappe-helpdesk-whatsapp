@@ -1,0 +1,89 @@
+# Construye la imagen de Frappe Helpdesk + WhatsApp en los servidores de GitHub
+# y la guarda en ghcr.io/<tu-usuario>/<este-repositorio>
+#
+# Se lanza:
+#   - a mano: pestaña "Actions" -> "Construir imagen" -> "Run workflow"
+#   - sola, cada vez que se cambia apps.json (por ejemplo, para subir de version)
+name: Construir imagen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps.json
+      - .github/workflows/construir-imagen.yml
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      # Rama oficial estable de Frappe 16 (Helpdesk 16.4.0 necesita Frappe 16.68 o superior)
+      FRAPPE_BRANCH: version-16
+
+    steps:
+      - name: Descargar este repositorio (apps.json)
+        uses: actions/checkout@v4
+
+      - name: Descargar frappe_docker (receta oficial de Frappe)
+        uses: actions/checkout@v4
+        with:
+          repository: frappe/frappe_docker
+          path: builds
+
+      - name: Preparar Docker
+        uses: docker/setup-buildx-action@v3
+
+      - name: Entrar en GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Calcular nombre y etiquetas
+        run: |
+          IMAGEN="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          FECHA=$(date -u +%Y%m%d)
+          echo "IMAGEN=$IMAGEN" >> $GITHUB_ENV
+          echo "ETIQUETA=$FECHA-${{ github.run_number }}" >> $GITHUB_ENV
+
+      - name: Construir
+        uses: docker/build-push-action@v6
+        with:
+          context: builds
+          file: builds/images/layered/Containerfile
+          platforms: linux/amd64
+          load: true
+          tags: |
+            ${{ env.IMAGEN }}:${{ env.ETIQUETA }}
+            ${{ env.IMAGEN }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Frappe Helpdesk + WhatsApp (apps oficiales de Frappe)
+          build-args: |
+            FRAPPE_BRANCH=${{ env.FRAPPE_BRANCH }}
+          secret-files: |
+            apps_json=apps.json
+
+      - name: Comprobar que estan las apps
+        run: |
+          apps=$(docker run --rm --entrypoint ls ${{ env.IMAGEN }}:latest apps)
+          echo "$apps"
+          for app in frappe telephony whatsapp helpdesk; do
+            grep -qx "$app" <<< "$apps" || { echo "FALTA la app $app"; exit 1; }
+          done
+
+      - name: Subir la imagen
+        run: docker push --all-tags ${{ env.IMAGEN }}
+
+      - name: Resumen
+        run: |
+          echo "### Imagen lista" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Fija (para produccion): \`${{ env.IMAGEN }}:${{ env.ETIQUETA }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Ultima: \`${{ env.IMAGEN }}:latest\`" >> $GITHUB_STEP_SUMMARY
