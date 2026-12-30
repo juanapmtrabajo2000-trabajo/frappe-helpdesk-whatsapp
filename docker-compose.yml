@@ -1,5 +1,6 @@
 # Frappe Helpdesk + WhatsApp (vuestra imagen, construida en GitHub con apps oficiales)
 # Web: http://localhost:8010/helpdesk   Usuario: Administrator   Contrasena: admin
+# Paso 1: solo Helpdesk. WhatsApp ya va dentro de la imagen, pero dormido hasta instalarlo (ver README, paso 2).
 # Puerto 8010 para no chocar con Libredesk (9000), web-prueba (8080), Roundcube (8081), osTicket (8090)
 name: frappe-helpdesk
 
@@ -48,7 +49,7 @@ services:
         if [ -d "sites/frontend" ]; then
           echo "El sitio ya existe";
         else
-          bench new-site --mariadb-user-host-login-scope='%' --admin-password=admin --db-root-username=root --db-root-password=admin --install-app helpdesk --install-app whatsapp --set-default frontend;
+          bench new-site --mariadb-user-host-login-scope='%' --admin-password=admin --db-root-username=root --db-root-password=admin --install-app helpdesk --set-default frontend;
         fi;
     depends_on:
       configurator:

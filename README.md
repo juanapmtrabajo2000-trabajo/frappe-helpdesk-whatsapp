@@ -31,6 +31,21 @@ docker compose logs -f create-site
 
 Abrir http://localhost:8010/helpdesk — usuario `Administrator`, contraseña `admin` (solo pruebas).
 
+Esto instala **solo Helpdesk** (paso 1). WhatsApp ya está dentro de la imagen pero no hace nada
+hasta que se instala.
+
+## Paso 2: activar WhatsApp (cuando Helpdesk ya funcione)
+
+No hace falta descargar nada nuevo:
+
+```powershell
+cd C:\frappe-helpdesk
+docker compose exec backend bench --site frontend install-app whatsapp
+docker compose restart backend queue-long queue-short scheduler websocket frontend
+```
+
+Helpdesk detecta WhatsApp solo y lo añade como origen de los tickets.
+
 ## Actualizar (sin prisas y probando antes)
 
 1. Cambiar la versión en `apps.json` (por ejemplo Helpdesk `v16.5.0`) y guardar → GitHub construye.
