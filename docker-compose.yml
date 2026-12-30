@@ -2,10 +2,11 @@
 # Web: http://localhost:8010/helpdesk   Usuario: Administrator   Contrasena: admin
 # Paso 1: solo Helpdesk. WhatsApp ya va dentro de la imagen, pero dormido hasta instalarlo (ver README, paso 2).
 # Puerto 8010 para no chocar con Libredesk (9000), web-prueba (8080), Roundcube (8081), osTicket (8090)
+# Version FIJA de la imagen. Para actualizar: cambiar la etiqueta por la nueva que muestre GitHub (Actions -> Resumen).
 name: frappe-helpdesk
 
 x-frappe: &frappe
-  image: ghcr.io/juanapmtrabajo2000-trabajo/frappe-helpdesk-whatsapp:latest
+  image: ghcr.io/juanapmtrabajo2000-trabajo/frappe-helpdesk-whatsapp:20261230-1
   networks: [frappe_network]
   volumes:
     - sites:/home/frappe/frappe-bench/sites
